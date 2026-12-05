@@ -6,27 +6,31 @@ import (
 )
 
 type Config struct {
-	Enabled            bool
-	DefaultLanguage    string
-	SupportedLanguages []string
-	MaxTextLength      int
-	MaxSuggestions     int
-	IgnoredWords       []string
-	CustomDictionary   string
-	CaseSensitive      bool
-	MinWordLength      int
+	Enabled            bool     `json:"enabled"`
+	DefaultLanguage    string   `json:"default_language"`
+	SupportedLanguages []string `json:"supported_languages"`
+	MaxTextLength      int      `json:"max_text_length"`
+	MaxSuggestions     int      `json:"max_suggestions"`
+	IgnoredWords       []string `json:"ignored_words"`
+	CustomDictionary   string   `json:"custom_dictionary"`
+	CaseSensitive      bool     `json:"case_sensitive"`
+	MinWordLength      int      `json:"min_word_length"`
 }
 
 func DefaultConfig() Config {
-	return Config{
+	var c Config
+	c.SetDefaults()
+	return c
+}
+
+func (c *Config) SetDefaults() {
+	*c = Config{
 		Enabled:            true,
 		DefaultLanguage:    "en",
 		SupportedLanguages: []string{"en"},
 		MaxTextLength:      10000,
 		MaxSuggestions:     5,
 		IgnoredWords:       []string{},
-		CustomDictionary:   "",
-		CaseSensitive:      false,
 		MinWordLength:      2,
 	}
 }
