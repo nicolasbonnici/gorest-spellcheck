@@ -63,7 +63,7 @@ type Plugin interface {
     Name() string                                    // Returns "spellcheck"
     Initialize(config map[string]interface{}) error  // Setup and validation
     Handler() fiber.Handler                          // Middleware (if needed)
-    SetupEndpoints(app *fiber.App) error            // Register HTTP routes
+    SetupEndpoints(router fiber.Router) error       // Register HTTP routes
 }
 ```
 
