@@ -6,6 +6,18 @@ import (
 	"github.com/nicolasbonnici/gorest/plugin"
 )
 
+const (
+	modulePath = "github.com/nicolasbonnici/gorest-spellcheck"
+	checkPath  = "/api/spellcheck"
+)
+
+var (
+	_ plugin.Plugin           = (*SpellcheckPlugin)(nil)
+	_ plugin.Middleware       = (*SpellcheckPlugin)(nil)
+	_ plugin.EndpointSetup    = (*SpellcheckPlugin)(nil)
+	_ plugin.ManifestProvider = (*SpellcheckPlugin)(nil)
+)
+
 type SpellcheckPlugin struct {
 	config     Config
 	handler    *Handler
@@ -20,53 +32,22 @@ func (p *SpellcheckPlugin) Name() string {
 	return "spellcheck"
 }
 
-func (p *SpellcheckPlugin) Initialize(config map[string]interface{}) error {
-	p.config = DefaultConfig()
-
-	if enabled, ok := config["enabled"].(bool); ok {
-		p.config.Enabled = enabled
+func (p *SpellcheckPlugin) Manifest() plugin.Manifest {
+	return plugin.Manifest{
+		Version: plugin.ModuleVersion(modulePath),
+		GoREST:  ">=0.8.0 <0.9.0",
+		// The check endpoint reads a body and writes nothing, so it is
+		// public by design.
+		WriteRoutes: []plugin.Route{{Method: fiber.MethodPost, Path: checkPath, Public: true}},
 	}
+}
 
-	if defaultLang, ok := config["default_language"].(string); ok {
-		p.config.DefaultLanguage = defaultLang
-	}
-
-	if maxTextLen, ok := config["max_text_length"].(int); ok {
-		p.config.MaxTextLength = maxTextLen
-	}
-
-	if maxSuggestions, ok := config["max_suggestions"].(int); ok {
-		p.config.MaxSuggestions = maxSuggestions
-	}
-
-	if minWordLen, ok := config["min_word_length"].(int); ok {
-		p.config.MinWordLength = minWordLen
-	}
-
-	if caseSensitive, ok := config["case_sensitive"].(bool); ok {
-		p.config.CaseSensitive = caseSensitive
-	}
-
-	if ignoredWords, ok := config["ignored_words"].([]string); ok {
-		p.config.IgnoredWords = ignoredWords
-	} else if ignoredWordsIface, ok := config["ignored_words"].([]interface{}); ok {
-		// Handle []interface{} from map[string]interface{}
-		p.config.IgnoredWords = make([]string, len(ignoredWordsIface))
-		for i, word := range ignoredWordsIface {
-			if wordStr, ok := word.(string); ok {
-				p.config.IgnoredWords[i] = wordStr
-			}
-		}
-	}
-
-	if customDict, ok := config["custom_dictionary"].(string); ok {
-		p.config.CustomDictionary = customDict
-	}
-
-	if err := p.config.Validate(); err != nil {
-		logger.Log.Error("Invalid spellcheck plugin configuration", "error", err)
+func (p *SpellcheckPlugin) Initialize(raw map[string]any) error {
+	cfg, _, err := plugin.DecodeConfig[Config](raw)
+	if err != nil {
 		return err
 	}
+	p.config = *cfg
 
 	spellchecker, err := NewSpellchecker(&p.config)
 	if err != nil {
@@ -100,18 +81,13 @@ func (p *SpellcheckPlugin) Handler() fiber.Handler {
 	}
 }
 
-func (p *SpellcheckPlugin) SetupEndpoints(app *fiber.App) error {
+func (p *SpellcheckPlugin) SetupEndpoints(router fiber.Router) error {
 	if p.handler == nil {
 		logger.Log.Warn("Spellcheck plugin handler not initialized, skipping endpoint registration")
 		return nil
 	}
 
-	api := app.Group("/api/spellcheck")
-
-	// POST /api/spellcheck - On-demand spell check
-	api.Post("/", p.handler.Check)
-
-	logger.Log.Info("Spellcheck plugin endpoints registered", "prefix", "/api/spellcheck")
+	router.Post(checkPath, p.handler.Check)
 	return nil
 }
 

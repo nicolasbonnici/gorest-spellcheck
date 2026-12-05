@@ -12,7 +12,7 @@ import (
 
 func TestPluginIntegration(t *testing.T) {
 	// Create and initialize plugin
-	plugin := NewPlugin()
+	plugin := NewPlugin().(*SpellcheckPlugin)
 	config := map[string]interface{}{
 		"enabled":          true,
 		"default_language": "en",
@@ -29,7 +29,7 @@ func TestPluginIntegration(t *testing.T) {
 	app.Use(plugin.Handler())
 
 	// Setup plugin endpoints (cast to *SpellcheckPlugin to access SetupEndpoints)
-	spellcheckPlugin := plugin.(*SpellcheckPlugin)
+	spellcheckPlugin := plugin
 	err = spellcheckPlugin.SetupEndpoints(app)
 	if err != nil {
 		t.Fatalf("Failed to setup endpoints: %v", err)
@@ -162,7 +162,7 @@ func TestPluginIntegration(t *testing.T) {
 
 func TestPluginIntegrationDisabled(t *testing.T) {
 	// Create and initialize plugin with middleware disabled
-	plugin := NewPlugin()
+	plugin := NewPlugin().(*SpellcheckPlugin)
 	config := map[string]interface{}{
 		"enabled":          false,
 		"default_language": "en",

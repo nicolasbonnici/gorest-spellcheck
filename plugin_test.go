@@ -5,7 +5,7 @@ import (
 )
 
 func TestNewPlugin(t *testing.T) {
-	plugin := NewPlugin()
+	plugin := NewPlugin().(*SpellcheckPlugin)
 	if plugin == nil {
 		t.Fatal("NewPlugin() returned nil")
 	}
